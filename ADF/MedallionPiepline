@@ -1,0 +1,225 @@
+{
+    "name": "MedallionRetailPipeline",
+    "properties": {
+        "activities": [
+            {
+                "name": "CopyRawData",
+                "type": "Copy",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "source": {
+                        "type": "JsonSource",
+                        "storeSettings": {
+                            "type": "HttpReadSettings",
+                            "requestMethod": "GET"
+                        },
+                        "formatSettings": {
+                            "type": "JsonReadSettings"
+                        }
+                    },
+                    "sink": {
+                        "type": "ParquetSink",
+                        "storeSettings": {
+                            "type": "AzureBlobFSWriteSettings"
+                        },
+                        "formatSettings": {
+                            "type": "ParquetWriteSettings"
+                        }
+                    },
+                    "enableStaging": false,
+                    "translator": {
+                        "type": "TabularTranslator",
+                        "mappings": [
+                            {
+                                "source": {
+                                    "path": "$['event_id']"
+                                },
+                                "sink": {
+                                    "name": "event_id"
+                                }
+                            },
+                            {
+                                "source": {
+                                    "path": "$['event_type']"
+                                },
+                                "sink": {
+                                    "name": "event_type"
+                                }
+                            },
+                            {
+                                "source": {
+                                    "path": "$['customer_id']"
+                                },
+                                "sink": {
+                                    "name": "customer_id"
+                                }
+                            },
+                            {
+                                "source": {
+                                    "path": "$['event_timestamp']"
+                                },
+                                "sink": {
+                                    "name": "event_timestamp"
+                                }
+                            },
+                            {
+                                "source": {
+                                    "path": "$['payment_method']"
+                                },
+                                "sink": {
+                                    "name": "payment_method"
+                                }
+                            },
+                            {
+                                "source": {
+                                    "path": "$['product_id']"
+                                },
+                                "sink": {
+                                    "name": "product_id"
+                                }
+                            },
+                            {
+                                "source": {
+                                    "path": "$['product_category']"
+                                },
+                                "sink": {
+                                    "name": "product_category"
+                                }
+                            },
+                            {
+                                "source": {
+                                    "path": "$['amount']"
+                                },
+                                "sink": {
+                                    "name": "amount",
+                                    "type": "Double"
+                                }
+                            },
+                            {
+                                "source": {
+                                    "path": "$['location']"
+                                },
+                                "sink": {
+                                    "name": "location"
+                                }
+                            },
+                            {
+                                "source": {
+                                    "path": "$['status']"
+                                },
+                                "sink": {
+                                    "name": "status"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "inputs": [
+                    {
+                        "referenceName": "DS_HttpServer",
+                        "type": "DatasetReference"
+                    }
+                ],
+                "outputs": [
+                    {
+                        "referenceName": "DS_Retail_Parquet",
+                        "type": "DatasetReference"
+                    }
+                ]
+            },
+            {
+                "name": "SilverLayer",
+                "type": "SynapseNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "CopyRawData",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 3,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebook": {
+                        "referenceName": "SilverNotebook",
+                        "type": "NotebookReference"
+                    },
+                    "snapshot": true,
+                    "sparkPool": {
+                        "referenceName": "sparkpoolretail",
+                        "type": "BigDataPoolReference"
+                    },
+                    "executorSize": "Small",
+                    "conf": {
+                        "spark.dynamicAllocation.minExecutors": 1,
+                        "spark.dynamicAllocation.maxExecutors": 1
+                    },
+                    "driverSize": "Small",
+                    "numExecutors": 1,
+                    "authentication": {
+                        "type": "MSI"
+                    }
+                }
+            },
+            {
+                "name": "GoldLayer",
+                "type": "SynapseNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "SilverLayer",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 3,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebook": {
+                        "referenceName": "GoldNotebook",
+                        "type": "NotebookReference"
+                    },
+                    "snapshot": true,
+                    "sparkPool": {
+                        "referenceName": "sparkpoolretail",
+                        "type": "BigDataPoolReference"
+                    },
+                    "executorSize": "Small",
+                    "conf": {
+                        "spark.dynamicAllocation.minExecutors": 1,
+                        "spark.dynamicAllocation.maxExecutors": 1
+                    },
+                    "driverSize": "Small",
+                    "numExecutors": 1,
+                    "authentication": {
+                        "type": "MSI"
+                    }
+                }
+            }
+        ],
+        "annotations": [],
+        "lastPublishTime": "2026-12-11T10:52:05Z"
+    },
+    "type": "Microsoft.Synapse/workspaces/pipelines"
+}
